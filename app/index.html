@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="KML to CAD">
+<meta name="theme-color" content="#F4EFE6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1C1A17" media="(prefers-color-scheme: dark)">
+<title>KML to CAD</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root {
+  --paper: #F4EFE6; --paper-2: #ECE5D8; --ink: #22201C; --ink-2: #5E584F; --ink-3: #6F685D;
+  --line: #DCD3C4; --line-2: #BFB4A3; --accent: #A44E2D; --accent-tint: #F2DFD4; --on-accent: #FFF8F2;
+  --f-brand: "Montserrat", "Helvetica Neue", Arial, sans-serif;
+  --f-read: "Inter", -apple-system, "Segoe UI", Roboto, sans-serif;
+  --r: 10px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #1C1A17; --paper-2: #25221E; --ink: #EEE7DB; --ink-2: #B7AEA1; --ink-3: #9C9386;
+    --line: #36312B; --line-2: #4B453D; --accent: #D9774F; --accent-tint: #35231B; --on-accent: #1C1A17;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #1C1A17; --paper-2: #25221E; --ink: #EEE7DB; --ink-2: #B7AEA1; --ink-3: #9C9386;
+  --line: #36312B; --line-2: #4B453D; --accent: #D9774F; --accent-tint: #35231B; --on-accent: #1C1A17;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 15px/1.55 var(--f-read); -webkit-font-smoothing: antialiased; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+.page { max-width: 1180px; margin: 0 auto; padding: 0 24px 32px; }
+header { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 24px 0 16px; border-bottom: 1px solid var(--line); }
+h1 { font: 700 20px/1.2 var(--f-brand); margin: 0; letter-spacing: -.01em; }
+h2 { font: 600 13px/1.4 var(--f-brand); margin: 0 0 8px; }
+button, input { font: inherit; color: inherit; }
+.link { background: none; border: 0; padding: 4px 0; color: var(--ink-2); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.link:hover { color: var(--ink); }
+
+main { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 40px; padding-top: 24px; align-items: start; }
+.plan { position: sticky; top: 16px; }
+.drop {
+  position: relative; height: min(68vh, 640px); min-height: 360px; border: 1px solid var(--line-2);
+  border-radius: var(--r); background: var(--paper-2); overflow: hidden;
+}
+.drop.over { border-color: var(--accent); background: var(--accent-tint); }
+canvas { display: block; width: 100%; height: 100%; }
+.empty { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; text-align: center; padding: 24px; }
+.empty p { margin: 0; color: var(--ink-2); }
+.empty .big { font: 600 18px var(--f-brand); color: var(--ink); }
+.btn {
+  border: 1px solid var(--line-2); background: var(--paper); border-radius: var(--r); padding: 10px 18px;
+  font-weight: 500; cursor: pointer; text-decoration: none; color: var(--ink); display: inline-block; text-align: center;
+}
+.btn:hover { border-color: var(--ink-3); }
+.btn.main { background: var(--accent); border-color: var(--accent); color: var(--on-accent); width: 100%; font-weight: 600; }
+.btn.wide { width: 100%; }
+.result .btn { display: block; text-align: center; overflow-wrap: anywhere; }
+.result .btn + .btn { margin-top: 8px; }
+.btn:disabled { opacity: .55; cursor: progress; }
+.under { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-top: 8px; color: var(--ink-2); font-size: 13px; }
+
+aside > section { padding: 16px 0; border-bottom: 1px solid var(--line); }
+aside > section:first-child { padding-top: 0; }
+fieldset { border: 0; margin: 0; padding: 0; }
+legend { font: 600 13px/1.4 var(--f-brand); padding: 0 0 8px; }
+label.opt { display: flex; gap: 10px; padding: 5px 0; cursor: pointer; align-items: flex-start; }
+label.opt input { margin: 3px 0 0; accent-color: var(--accent); flex: none; }
+label.opt small { display: block; color: var(--ink-3); font-size: 13px; }
+label.opt.off { opacity: .55; cursor: default; }
+.formats { display: flex; gap: 24px; flex-wrap: wrap; }
+.layers { max-height: 220px; overflow: auto; }
+.layers label { justify-content: flex-start; }
+.layers .name { flex: 1; overflow-wrap: anywhere; }
+.layers .n { color: var(--ink-3); font-variant-numeric: tabular-nums; font-size: 13px; }
+details summary { cursor: pointer; color: var(--ink-2); }
+input[type=text] { width: 100%; margin-top: 6px; padding: 8px 10px; background: var(--paper); border: 1px solid var(--line-2); border-radius: 6px; }
+.go { padding-top: 16px; }
+.error { margin: 12px 0 0; padding: 10px 12px; border-left: 3px solid var(--accent); background: var(--accent-tint); }
+
+.result { margin-top: 16px; }
+dl.block { margin: 0 0 12px; border-top: 1px solid var(--line-2); }
+dl.block div { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+dt { color: var(--ink-3); font-size: 13px; }
+dd { margin: 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+ul.warn { margin: 12px 0 0; padding: 0 0 0 18px; color: var(--ink-2); font-size: 13px; }
+
+footer { margin-top: 48px; padding-top: 18px; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: baseline; font-size: 13px; color: var(--ink-3); }
+@media (max-width: 860px) {
+  main { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .plan { position: static; }
+  .drop { height: 46vh; min-height: 280px; }
+}
+
+/* phone */
+.page { padding: env(safe-area-inset-top) max(16px, env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+#engine-status { font-size: 13px; color: var(--ink-3); }
+@media (max-width: 860px) {
+  .drop { height: 40vh; }
+  label.opt { padding: 10px 0; }
+  .btn { padding: 13px 18px; }
+  input[type=text] { font-size: 16px; }  /* smaller text makes iOS zoom in */
+  .go { position: sticky; bottom: 0; background: var(--paper); padding: 12px 0 calc(8px + env(safe-area-inset-bottom)); }
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1>KML to CAD</h1>
+    <button class="link" id="theme" type="button">Dark mode</button>
+  </header>
+
+  <main>
+    <div class="plan">
+      <div class="drop" id="drop">
+        <canvas id="canvas" role="img" aria-label="Plan view of the uploaded file"></canvas>
+        <div class="empty" id="empty">
+          <p class="big">Choose a KML or KMZ file</p>
+          <p>It stays on this phone.</p>
+          <button class="btn" type="button" id="pick">Choose file</button>
+          <p id="engine-status" role="status"></p>
+        </div>
+      </div>
+      <input type="file" id="file" hidden>
+      <div class="under" id="under" hidden>
+        <span id="facts"></span>
+        <button class="link" type="button" id="change">Choose another file</button>
+      </div>
+      <p class="error" id="load-error" role="alert" hidden></p>
+    </div>
+
+    <aside id="side">
+      <section>
+        <fieldset>
+          <legend>Coordinates</legend>
+          <label class="opt"><input type="radio" name="style" value="survey" checked>
+            <span>UTM, in metres<small id="utm-note">The zone is picked from your file.</small></span></label>
+          <label class="opt"><input type="radio" name="style" value="gis">
+            <span>Latitude and longitude<small>In degrees, like a GIS export.</small></span></label>
+        </fieldset>
+        <details>
+          <summary>Use another coordinate system</summary>
+          <label for="epsg">EPSG code</label>
+          <input type="text" id="epsg" inputmode="numeric" placeholder="e.g. 32643" autocomplete="off">
+        </details>
+      </section>
+
+      <section>
+        <fieldset>
+          <legend>File type</legend>
+          <div class="formats">
+            <label class="opt" id="dwg-opt"><input type="radio" name="format" value="dwg" checked><span>DWG<small id="dwg-note">AutoCAD 2018</small></span></label>
+            <label class="opt"><input type="radio" name="format" value="dxf"><span>DXF<small>Any CAD or GIS</small></span></label>
+          </div>
+        </fieldset>
+      </section>
+
+      <section id="extras" hidden>
+        <label class="opt"><input type="checkbox" id="labels" checked><span>Write names next to objects</span></label>
+        <label class="opt" id="turbine-opt" hidden><input type="checkbox" id="turbines" checked><span>Draw wind turbine symbols</span></label>
+      </section>
+
+      <section id="layer-section" hidden>
+        <h2>Layers</h2>
+        <div class="layers" id="layers"></div>
+      </section>
+
+      <div class="go">
+        <button class="btn main wide" type="button" id="convert" hidden>Convert to DWG</button>
+        <p class="error" id="error" role="alert" hidden></p>
+      </div>
+
+      <div class="result" id="result" aria-live="polite" hidden></div>
+    </aside>
+  </main>
+
+  <footer><span>prepared by Jiyan Bhatt</span><span>·</span><span>27 Dec 2026</span></footer>
+</div>
+
+<script src="phone.js"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var file = null, info = null, skipped = new Set(), labelsChosen = false, busy = false, ticket = 0;
+  var style = function () { return document.querySelector('input[name=style]:checked').value; };
+  var format = function () { return document.querySelector('input[name=format]:checked').value; };
+
+  /* theme */
+  var root = document.documentElement;
+  var dark = function () {
+    return root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  };
+  var themeLabel = function () { $('theme').textContent = dark() ? 'Light mode' : 'Dark mode'; };
+  try { var saved = localStorage.getItem('theme'); if (saved) root.dataset.theme = saved; } catch (e) {}
+  $('theme').onclick = function () {
+    root.dataset.theme = dark() ? 'light' : 'dark';
+    try { localStorage.setItem('theme', root.dataset.theme); } catch (e) {}
+    themeLabel(); draw();
+  };
+  themeLabel();
+
+  var phone = window.kml2cadPhone; /* set in the phone app, which converts without a server */
+  var invite = $('empty').querySelector('.big').textContent;
+  var post = phone ? phone.post : async function (url, body) {
+    var res;
+    try { res = await fetch(url, { method: 'POST', body: body }); }
+    catch (e) { throw new Error('The converter is not running. Start it again and reload this page.'); }
+    var json = await res.json().catch(function () { return {}; });
+    if (!res.ok) throw new Error(json.error || 'Something went wrong (' + res.status + ').');
+    return json;
+  };
+
+  function show(id, message) { $(id).textContent = message || ''; $(id).hidden = !message; }
+  function clearResult() { $('result').hidden = true; $('result').textContent = ''; $('convert').classList.add('main'); show('error'); }
+
+  /* choosing a file */
+  async function load(f) {
+    if (!f) return;
+    var mine = ++ticket;
+    file = f; info = null; skipped.clear(); labelsChosen = false;
+    clearResult(); show('load-error');
+    $('empty').querySelector('.big').textContent = 'Reading ' + f.name;
+    $('empty').hidden = false; draw(); render();
+    var body = new FormData(); body.append('file', f);
+    try {
+      var data = await post('/api/inspect', body);
+      if (mine !== ticket) return;
+      info = data;
+    } catch (e) {
+      if (mine !== ticket) return;
+      file = null; show('load-error', e.message);
+    }
+    $('empty').querySelector('.big').textContent = invite;
+    render(); draw();
+  }
+  $('pick').onclick = $('change').onclick = function () { $('file').click(); };
+  $('file').onchange = function () { load(this.files[0]); this.value = ''; };
+  var drop = $('drop');
+  ['dragenter', 'dragover'].forEach(function (n) {
+    window.addEventListener(n, function (e) { e.preventDefault(); drop.classList.add('over'); });
+  });
+  window.addEventListener('dragleave', function (e) { if (!e.relatedTarget) drop.classList.remove('over'); });
+  window.addEventListener('drop', function (e) {
+    e.preventDefault(); drop.classList.remove('over'); load(e.dataTransfer.files[0]);
+  });
+
+  /* settings */
+  function render() {
+    var ready = !!info;
+    $('empty').hidden = ready;
+    ['under', 'extras', 'layer-section', 'convert'].forEach(function (id) { $(id).hidden = !ready; });
+    $('convert').textContent = busy ? 'Converting…' : 'Convert to ' + format().toUpperCase();
+    $('convert').disabled = busy;
+    if (!labelsChosen) $('labels').checked = style() === 'survey';
+    if (!ready) return;
+
+    if (!info.dwg_available) {
+      var dwg = document.querySelector('input[value=dwg]');
+      if (dwg.checked) document.querySelector('input[value=dxf]').checked = true;
+      dwg.disabled = true; $('dwg-opt').classList.add('off');
+      $('dwg-note').textContent = 'Not available';
+      $('convert').textContent = busy ? 'Converting…' : 'Convert to ' + format().toUpperCase();
+    }
+    $('utm-note').textContent = info.utm_name + ', picked from your file.';
+    $('turbine-opt').hidden = !info.has_turbines;
+    var lon = (info.lon[0] + info.lon[1]) / 2, lat = (info.lat[0] + info.lat[1]) / 2;
+    $('facts').textContent = file.name + ' · ' + info.features + ' objects · ' +
+      Math.abs(lat).toFixed(4) + '° ' + (lat < 0 ? 'S' : 'N') + ', ' +
+      Math.abs(lon).toFixed(4) + '° ' + (lon < 0 ? 'W' : 'E');
+
+    var box = $('layers'); box.textContent = '';
+    info.layers[style()].forEach(function (layer) {
+      var row = document.createElement('label'); row.className = 'opt';
+      var tick = document.createElement('input'); tick.type = 'checkbox'; tick.checked = !skipped.has(layer.name);
+      tick.onchange = function () {
+        if (tick.checked) skipped.delete(layer.name); else skipped.add(layer.name);
+        clearResult(); draw();
+      };
+      var name = document.createElement('span'); name.className = 'name'; name.textContent = layer.name;
+      var count = document.createElement('span'); count.className = 'n';
+      count.textContent = layer.point + layer.line + layer.polygon;
+      count.title = layer.point + ' points, ' + layer.line + ' lines, ' + layer.polygon + ' polygons';
+      row.append(tick, name, count); box.append(row);
+    });
+  }
+  document.querySelectorAll('input[name=style]').forEach(function (r) {
+    r.onchange = function () { skipped.clear(); clearResult(); render(); draw(); };
+  });
+  document.querySelectorAll('input[name=format]').forEach(function (r) {
+    r.onchange = function () { clearResult(); render(); };
+  });
+  $('labels').onchange = function () { labelsChosen = true; clearResult(); };
+  $('turbines').onchange = clearResult;
+  $('epsg').oninput = clearResult;
+
+  /* converting */
+  $('convert').onclick = async function () {
+    if (!info || busy) return;
+    var mine = ticket;
+    clearResult(); busy = true; render();
+    var body = new FormData();
+    body.append('file', file);
+    body.append('style', style());
+    body.append('format', format());
+    body.append('epsg', $('epsg').value);
+    body.append('labels', $('labels').checked ? '1' : '0');
+    if (info.has_turbines) body.append('turbines', $('turbines').checked ? '1' : '0');
+    body.append('skip', JSON.stringify(Array.from(skipped)));
+    try {
+      var out = await post('/api/convert', body);
+      if (mine === ticket) report(out);
+    } catch (e) {
+      if (mine === ticket) show('error', e.message);
+    }
+    busy = false; render();
+  };
+
+  function report(out) {
+    var r = out.report, box = $('result'), degrees = r.units === 'degree';
+    var num = function (v) { return v.toLocaleString('en-US', { minimumFractionDigits: degrees ? 6 : 2, maximumFractionDigits: degrees ? 6 : 2 }); };
+    var link = document.createElement('a');
+    link.className = 'btn main'; link.href = out.url; link.download = out.filename;
+    link.textContent = 'Download ' + out.filename;
+    var reveal = null;
+    var bridge = window.pywebview && window.pywebview.api;
+    if (bridge && bridge.save) {
+      /* In the desktop app the file goes straight to the Downloads folder. */
+      link.textContent = 'Save ' + out.filename;
+      link.onclick = async function (event) {
+        event.preventDefault();
+        var saved = await bridge.save(out.url);
+        if (saved.error) { show('error', saved.error); return; }
+        link.textContent = 'Saved to ' + saved.folder + ' as ' + saved.name;
+        link.className = 'btn wide';
+        if (!reveal) {
+          reveal = document.createElement('button');
+          reveal.type = 'button'; reveal.className = 'btn main'; reveal.textContent = 'Show the file';
+          reveal.onclick = function () { bridge.reveal(); };
+          link.after(reveal);
+        }
+      };
+    }
+
+    if (phone) phone.deliver(link, out);
+
+    var rows = [
+      ['System', 'EPSG:' + r.epsg + ', ' + r.crs],
+      [degrees ? 'Longitude' : 'Easting', num(r.bounds.min_x) + ' to ' + num(r.bounds.max_x)],
+      [degrees ? 'Latitude' : 'Northing', num(r.bounds.min_y) + ' to ' + num(r.bounds.max_y)],
+      ['Drawing unit', r.units === 'metre' ? '1 unit = 1 metre' : '1 unit = 1 ' + r.units]
+    ];
+    if (r.scale_factor && r.units === 'metre') {
+      rows.push(['Grid scale', r.scale_factor.toFixed(5) + ' here: 1,000 m on the ground measures ' +
+        (1000 * r.scale_factor).toFixed(2) + ' m in the drawing']);
+    }
+    rows.push(['Contents', Object.entries(r.counts).map(function (e) { return e[1] + ' ' + e[0]; }).join(', ')]);
+    if (r.dwg_check) rows.push(['DWG check', 'Re-opened after saving: ' + r.dwg_check.objects + ' objects match']);
+
+    var list = document.createElement('dl'); list.className = 'block';
+    rows.forEach(function (row) {
+      var line = document.createElement('div'), t = document.createElement('dt'), d = document.createElement('dd');
+      t.textContent = row[0]; d.textContent = row[1]; line.append(t, d); list.append(line);
+    });
+    box.textContent = ''; box.append(list, link);
+    if (r.warnings.length) {
+      var warn = document.createElement('ul'); warn.className = 'warn';
+      r.warnings.forEach(function (w) { var li = document.createElement('li'); li.textContent = w; warn.append(li); });
+      box.append(warn);
+    }
+    box.hidden = false;
+    $('convert').classList.remove('main'); /* Download is now the next step */
+    box.scrollIntoView({ block: 'nearest' });
+  }
+
+  /* plan view */
+  function draw() {
+    var canvas = $('canvas'), ratio = window.devicePixelRatio || 1;
+    var w = canvas.clientWidth, h = canvas.clientHeight;
+    canvas.width = w * ratio; canvas.height = h * ratio;
+    var g = canvas.getContext('2d'); g.scale(ratio, ratio);
+    if (!info) return;
+    var key = style() === 'survey' ? 's' : 'g';
+    var shapes = info.shapes.filter(function (s) { return !skipped.has(s[key]); });
+    if (!shapes.length) return;
+    var k = Math.cos((info.lat[0] + info.lat[1]) / 2 * Math.PI / 180);
+    var x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    shapes.forEach(function (s) {
+      s.p.forEach(function (p) {
+        x0 = Math.min(x0, p[0] * k); x1 = Math.max(x1, p[0] * k);
+        y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]);
+      });
+    });
+    var pad = 28, scale = Math.min((w - 2 * pad) / (x1 - x0 || 1e-6), (h - 2 * pad) / (y1 - y0 || 1e-6));
+    var ox = (w - (x1 - x0) * scale) / 2, oy = (h - (y1 - y0) * scale) / 2;
+    var X = function (p) { return ox + (p[0] * k - x0) * scale; };
+    var Y = function (p) { return h - oy - (p[1] - y0) * scale; };
+    var ink = getComputedStyle(root).getPropertyValue('--ink').trim();
+    var color = function (c) {
+      if (!c) return ink;
+      var n = parseInt(c.slice(1), 16), light = 0.3 * (n >> 16) + 0.59 * (n >> 8 & 255) + 0.11 * (n & 255);
+      /* keep very pale or very dark KML colours visible on either background */
+      if (dark() ? light < 60 : light > 190) return ink;
+      return c;
+    };
+    g.lineWidth = 1.5; g.lineJoin = 'round';
+    var muted = getComputedStyle(root).getPropertyValue('--ink-3').trim();
+    /* plain points first, so they do not hide the lines; turbines on top */
+    var order = function (s) { return s.t ? 2 : s.k === 'point' ? 0 : 1; };
+    shapes.sort(function (a, b) { return order(a) - order(b); }).forEach(function (s) {
+      g.strokeStyle = g.fillStyle = s.k === 'point' && !s.c && !s.t ? muted : color(s.c);
+      g.beginPath();
+      if (s.k === 'point') {
+        g.arc(X(s.p[0]), Y(s.p[0]), s.t ? 5 : 1.8, 0, 7);
+        if (s.t) g.stroke(); else g.fill();
+        return;
+      }
+      s.p.forEach(function (p, i) { if (i) g.lineTo(X(p), Y(p)); else g.moveTo(X(p), Y(p)); });
+      g.stroke();
+      if (s.k === 'polygon') { g.globalAlpha = 0.12; g.fill(); g.globalAlpha = 1; }
+    });
+    /* north arrow */
+    g.strokeStyle = g.fillStyle = ink; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(w - 20, 40); g.lineTo(w - 20, 20); g.lineTo(w - 24, 28); g.moveTo(w - 20, 20); g.lineTo(w - 16, 28); g.stroke();
+    g.font = '11px Inter, sans-serif'; g.textAlign = 'center'; g.fillText('N', w - 20, 53);
+  }
+  var resize;
+  window.addEventListener('resize', function () { clearTimeout(resize); resize = setTimeout(draw, 80); });
+  render();
+})();
+</script>
+</body>
+</html>

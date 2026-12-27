@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KML to CAD</title>
+<meta name="description" content="Convert Google Earth KML and KMZ files into AutoCAD DWG or DXF drawings. Made by Jiyan Bhatt.">
+<link rel="icon" href="app/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root {
+  --paper: #F4EFE6; --ink: #22201C; --ink-2: #5E584F; --ink-3: #6F685D;
+  --line: #DCD3C4; --line-2: #BFB4A3; --accent: #A44E2D; --on-accent: #FFF8F2;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #1C1A17; --ink: #EEE7DB; --ink-2: #B7AEA1; --ink-3: #9C9386;
+    --line: #36312B; --line-2: #4B453D; --accent: #D9774F; --on-accent: #1C1A17; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #1C1A17; --ink: #EEE7DB; --ink-2: #B7AEA1; --ink-3: #9C9386;
+  --line: #36312B; --line-2: #4B453D; --accent: #D9774F; --on-accent: #1C1A17; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 16px/1.6 "Inter", -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
+.page { max-width: 560px; margin: 0 auto; padding: 24px 20px 32px; min-height: 100vh; display: flex; flex-direction: column; }
+.theme { align-self: flex-end; background: none; border: 0; padding: 4px 0; font: inherit; font-size: 14px; color: var(--ink-2); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+main { flex: 1; padding-top: 32px; }
+.mark { width: 72px; height: 72px; border-radius: 17px; border: 1px solid var(--line); display: block; }
+h1 { font: 700 36px/1.15 "Montserrat", "Helvetica Neue", Arial, sans-serif; letter-spacing: -.02em; margin: 20px 0 12px; }
+.what { margin: 0 0 28px; font-size: 18px; color: var(--ink-2); }
+.actions { display: flex; flex-direction: column; gap: 12px; }
+.btn { display: block; text-align: center; padding: 14px 18px; border-radius: 10px; border: 1px solid var(--line-2); color: var(--ink); text-decoration: none; font-weight: 600; }
+.btn:hover { border-color: var(--ink-3); }
+.btn.main { order: -1; background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.btn small { display: block; font-weight: 400; font-size: 13px; opacity: .85; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+section { margin-top: 32px; padding-top: 20px; border-top: 1px solid var(--line); }
+h2 { font: 600 14px/1.4 "Montserrat", "Helvetica Neue", Arial, sans-serif; margin: 0 0 8px; }
+ol { margin: 0; padding-left: 20px; }
+section p { margin: 0; }
+section p + p { margin-top: 8px; }
+footer { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 13px; color: var(--ink-3); display: flex; gap: 6px 12px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<div class="page">
+  <button class="theme" id="theme" type="button">Dark mode</button>
+  <main>
+    <img class="mark" src="app/icon-192.png" alt="">
+    <h1>KML to CAD</h1>
+    <p class="what">Turns Google Earth KML and KMZ files into AutoCAD DWG or DXF drawings, in UTM metres or latitude and longitude. Your files stay on your device.</p>
+
+    <div class="actions">
+      <a class="btn main" id="open" href="app/">Run the app<small>Phone or computer, nothing to install</small></a>
+      <a class="btn" id="windows" href="https://github.com/jiyan2110/kml-to-cad/releases/latest/download/KML-to-CAD-windows.zip">Download for Windows<small>Windows 10 or 11, 64-bit, 71 MB</small></a>
+    </div>
+
+    <section id="windows-steps">
+      <h2>After downloading on Windows</h2>
+      <ol>
+        <li>Right-click the zip, choose Properties, tick Unblock, then unzip it.</li>
+        <li>Double-click <b>KML to CAD.bat</b>.</li>
+        <li>If Windows shows a warning, click More info, then Run anyway.</li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>On a phone</h2>
+      <p id="iphone">On iPhone, open the app in Safari, tap Share, then Add to Home Screen.</p>
+      <p id="android">On Android, open the app in Chrome, tap the menu, then Install app.</p>
+      <p>The first opening downloads about 33 MB. After that it works without internet.</p>
+    </section>
+
+    <section>
+      <p>Check a converted drawing against known points before using it for site work.</p>
+    </section>
+  </main>
+  <footer><span>prepared by Jiyan Bhatt</span><span>·</span><span>27 Dec 2026</span></footer>
+</div>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var root = document.documentElement;
+  var dark = function () {
+    return root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  };
+  var label = function () { $('theme').textContent = dark() ? 'Light mode' : 'Dark mode'; };
+  try { var saved = localStorage.getItem('theme'); if (saved) root.dataset.theme = saved; } catch (e) {}
+  $('theme').onclick = function () {
+    root.dataset.theme = dark() ? 'light' : 'dark';
+    try { localStorage.setItem('theme', root.dataset.theme); } catch (e) {}
+    label();
+  };
+  label();
+
+  /* Lead with what works on this device. */
+  var agent = navigator.userAgent;
+  var iphone = /iPhone|iPad|iPod/.test(agent), android = /Android/.test(agent);
+  if (/Windows/.test(agent)) { $('open').classList.remove('main'); $('windows').classList.add('main'); }
+  if (iphone) $('android').hidden = true;
+  if (android) $('iphone').hidden = true;
+  if (iphone || android) { $('windows-steps').hidden = true; $('windows').hidden = true; }
+})();
+</script>
+</body>
+</html>
